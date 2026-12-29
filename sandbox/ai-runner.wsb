@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ps-agent-runner · Windows Sandbox 템플릿 (.wsb)
+  ─────────────────────────────────────────────────────────────
+  사용 방법
+    1. 이 저장소(ps-agent-runner)를 아래 HostFolder 경로에 복사합니다.
+         예) C:\ai-runner-share\ps_agent_runner.ps1
+             C:\ai-runner-share\runner_guard.py
+             C:\ai-runner-share\examples\...
+       ※ HostFolder 는 "이 러너 폴더가 들어 있는 전용 폴더"만 지정하세요.
+          드라이브 루트(C:\)나 문서/사진 폴더를 공유하지 마세요.
+    2. 이 파일을 더블클릭하면 Windows Sandbox(일회용 격리 VM)가 열리면서
+       자동으로 샘플 작업(examples/jobs.sample.json)을 검증·실행합니다.
+    3. Sandbox 안에서는 사용자 계정이 WDAGUtilityAccount 이므로
+       -AcceptRisk 만으로 실행이 허용됩니다(격리 환경 자동 감지).
+    4. 다른 작업 파일을 돌리려면 LogonCommand 의 -JobFile 경로만 바꾸세요.
+       네트워크가 필요 없으면 <Networking>을 Disable 로 바꿔도 됩니다.
+
+  주의: Windows Sandbox 는 PC를 켤 때마다 새로 만들어지고 닫으면 안의
+  모든 내용이 사라집니다. 공유 폴더에 쓰는 파일(.runner-logs, 클론 폴더)만
+  호스트에 남습니다.
+-->
+<Configuration>
+  <VGpu>Disable</VGpu>
+  <Networking>Enable</Networking>
+  <ClipboardRedirection>Disable</ClipboardRedirection>
+  <MemoryInMB>4096</MemoryInMB>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>C:\ai-runner-share</HostFolder>
+      <SandboxFolder>C:\Users\WDAGUtilityAccount\Desktop\share</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "C:\Users\WDAGUtilityAccount\Desktop\share\ps_agent_runner.ps1" -JobFile "C:\Users\WDAGUtilityAccount\Desktop\share\examples\jobs.sample.json" -AcceptRisk</Command>
+  </LogonCommand>
+</Configuration>

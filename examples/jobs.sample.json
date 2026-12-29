@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "defaults": {
+    "shell": "auto",
+    "timeoutSec": 120,
+    "continueOnError": false,
+    "depth": 1,
+    "dest": "repos"
+  },
+  "workingDir": ".",
+  "jobs": [
+    {
+      "name": "샘플 저장소 고속 클론",
+      "type": "clone",
+      "repos": [
+        "https://github.com/octocat/Hello-World.git"
+      ],
+      "depth": 1,
+      "dest": "repos",
+      "continueOnError": false
+    },
+    {
+      "name": "클론 결과 확인",
+      "type": "exec",
+      "shell": "auto",
+      "cwd": ".",
+      "timeoutSec": 60,
+      "continueOnError": true,
+      "command": "git -C repos/Hello-World log --oneline -1"
+    }
+  ]
+}

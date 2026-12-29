@@ -1,0 +1,32 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ps-agent-runner runtime output (logs, cloned repos, scratch)
+.runner-logs/
+runner-work/
+repos/
+examples/repos/
+examples/.runner-logs/
+*.runner.log
+
+# Local scratch / env
+.env
+.env.*
+*.log
+tool-results/
