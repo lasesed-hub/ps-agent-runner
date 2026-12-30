@@ -24,6 +24,21 @@
 [![PowerShell 5.1+ / 7+](https://img.shields.io/badge/PowerShell-5.1%2B%20%7C%207%2B-5391FE?logo=powershell&logoColor=white)](#-기술-스택)
 [![Python 3.8+ (optional guard)](https://img.shields.io/badge/Python-3.8%2B%20guard-3776AB?logo=python&logoColor=white)](#-기술-스택)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#-기술-스택)
+[![Tests: 87 passing](https://img.shields.io/badge/tests-87%20passing-success.svg)](#-테스트)
+
+*Zero-dependency guarded batch runner for isolated environments: dry-run by default, dangerous commands always blocked, fast shallow `git clone`.*
+
+**핵심 3줄 · Key features**
+- 기본값은 DRY-RUN — 검증 리포트(계획)만 출력하고 아무것도 실행하지 않음
+- 위험 명령(포맷·시스템 루트 삭제·`iex`·원격 파이프 등)은 `-AcceptRisk`여도 항상 차단
+- `-AcceptRisk`는 격리 환경(VM · Windows Sandbox · `-Isolated` 확인)에서만 실행 + 고속 `--depth 1` 일괄 클론
+
+**복붙 퀵스타트 · Quick start (30초)**
+```powershell
+git clone https://github.com/lasesed-hub/ps-agent-runner.git && cd ps-agent-runner
+pwsh ./ps_agent_runner.ps1 examples/jobs.sample.json   # DRY-RUN (아무것도 실행 안 함)
+python3 -m unittest discover -s tests                   # 87 tests
+```
 
 ---
 
@@ -345,3 +360,24 @@ python3 -m unittest discover -s tests -v
 ## 📜 License
 
 [MIT](LICENSE) © 2026 ps-agent-runner contributors
+
+
+---
+
+## 🧰 More tools from @lasesed-hub
+
+무의존성(MIT) AI 생산성 툴 시리즈입니다. 하나가 도움이 됐다면 다른 툴도 둘러보고 ⭐를 눌러 주세요 — 해외 사용자를 위해 모든 README는 영문 + 한국어입니다.
+
+| Repo | What it does |
+|---|---|
+| [benefit-radar-kr](https://github.com/lasesed-hub/benefit-radar-kr) | Korean birthday perks, welfare programs & free contest deadlines in one PWA — [live demo](https://lasesed-hub.github.io/benefit-radar-kr/) |
+| [multi-ai-hub](https://github.com/lasesed-hub/multi-ai-hub) | Quota, task log & prompt handoff hub for ChatGPT / Claude / Gemini / Ollama (CLI + local dashboard) |
+| [handoff-at-14](https://github.com/lasesed-hub/handoff-at-14) | Writes a ready-to-paste `HANDOFF.md` when your AI budget hits 14% (Claude Code skill + CLI) |
+| [ai-quota-queue](https://github.com/lasesed-hub/ai-quota-queue) | Auto-pause → sequential queue scheduler that stops parallel AI calls from burning quota |
+| [thermal-governor-ai](https://github.com/lasesed-hub/thermal-governor-ai) | CPU/GPU thermal guardian: warn → throttle → pause → auto-resume (dry-run by default) |
+| [ps-agent-runner](https://github.com/lasesed-hub/ps-agent-runner) **(this repo)** | Guarded PowerShell batch runner for isolated environments (dry-run by default) |
+| [human-ai-desk](https://github.com/lasesed-hub/human-ai-desk) | Emergency input-lock killswitch + human desk ↔ AI workspace separation launcher & HUD |
+| [hallu-guard-testbed](https://github.com/lasesed-hub/hallu-guard-testbed) | Hallucination taxonomy, zero-trust claim verifier, replay detection, rollback & freeze |
+| [path-anchor-a](https://github.com/lasesed-hub/path-anchor-a) | Freezes project paths into `WORKSPACE_MAP.md` once so AI sessions stop hunting folders |
+
+If one of these saves you time, a ⭐ on the repo helps others find it.
