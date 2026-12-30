@@ -669,10 +669,21 @@ class TestCli(unittest.TestCase):
         r = run_cli("validate", str(SAMPLE_JOB))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("검증 통과", r.stdout)
+        self.assertIn(rg.ISOLATION_NOTICE, r.stdout)
         r2 = run_cli("validate", str(SAMPLE_JOB), "--json")
         data = json.loads(r2.stdout)
         self.assertTrue(data["ok"])
         self.assertEqual(data["summary"]["total"], 2)
+        self.assertEqual(data["isolationNotice"], rg.ISOLATION_NOTICE)
+        self.assertIn("does NOT enforce OS-level", data["isolationNoticeEn"])
+
+    def test_cli_human_output_carries_isolation_notice(self):
+        r = run_cli("check", "echo hello")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn(rg.ISOLATION_NOTICE, r.stdout)
+        r2 = run_cli("check-url", "https://github.com/octocat/Hello-World.git")
+        self.assertEqual(r2.returncode, 0)
+        self.assertIn(rg.ISOLATION_NOTICE, r2.stdout)
 
     def test_validate_blocked_job(self):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as fh:
@@ -718,7 +729,6 @@ class TestCli(unittest.TestCase):
         with redirect_stdout(buf):
             code = rg.main(["check", "rm -rf /"])
         self.assertEqual(code, 2)
-
 
 # --------------------------------------------------------------------------- #
 # Static checks on the PowerShell script & sandbox template
@@ -850,6 +860,20 @@ class TestPowerShellStatic(unittest.TestCase):
         self.assertIn("WDAGUtilityAccount", self.src)
         self.assertIn("ExitNotIsolated = 4", self.src)
 
+    def test_isolation_limitation_notice_present(self):
+        # 리뷰 지적: 프로그램 레벨 검사는 OS 권한 격리가 아니다 → CLI/계획 출력에 고지.
+        self.assertIn("$script:IsolationNotice", self.src)
+        self.assertIn("실제 파일 시스템 접근 권한을 OS 수준에서 강제로 제한하지 못합니다", self.src)
+        self.assertIn("회사 PC·운영 환경 보호 수단으로 신뢰하지 마세요", self.src)
+        self.assertIn("VM / Windows Sandbox / 컨테이너", self.src)
+        # 계획 출력과 실행 직전(격리 확인 후) 모두에서 경고를 출력한다
+        self.assertGreaterEqual(self.src.count("Write-WarnMsg $script:IsolationNotice"), 2)
+        # JSON 계획에도 고지 필드를 포함한다
+        self.assertIn("isolationNotice = $script:IsolationNotice", self.src)
+        # 사용법 도움말과 스크립트 설명에도 포함
+        self.assertIn("OS 권한 격리가 아니므로", self.src)
+        self.assertIn("This tool does NOT enforce OS-level file system access permissions", self.src)
+
     def test_blocked_wins_over_accept_risk(self):
         idx_blocked = self.src.index("if ($script:Blocked.Count -gt 0) {")
         idx_exec = self.src.index("$isoReasons = @(Test-IsolatedEnvironment)")
@@ -945,6 +969,20 @@ class TestRepoArtifacts(unittest.TestCase):
         self.assertLess(pos_warn, pos_quick)
         for needle in ["한국어", "English", "ps_agent_runner.ps1", "runner_guard.py", "AcceptRisk", "ai-runner.wsb"]:
             self.assertIn(needle, text)
+
+    def test_readme_states_os_level_isolation_limitation(self):
+        # 리뷰 지적: "회사 PC 보호 수단으로 신뢰하면 안 된다"를 README 상단·한계에 명시.
+        text = (ROOT / "README.md").read_text(encoding="utf-8")
+        top = text[:text.index("\n## ")]
+        self.assertIn("실제 파일 시스템 접근 권한을 OS 수준에서 강제로 제한하지 못합니다", top)
+        self.assertIn("회사 PC·운영 환경 보호 수단으로 신뢰하지 마세요", top)
+        self.assertIn("실제 격리는 별도 VM / Windows Sandbox / 컨테이너가 필수입니다", top)
+        self.assertIn("does NOT enforce OS-level file system access permissions", top)
+        self.assertIn("Do not rely on it to protect a work PC or production environment", top)
+        self.assertIn("Real isolation requires a separate VM / Windows Sandbox / container", top)
+        # 한계와 책임 섹션에도 같은 고지가 있어야 한다
+        tail = text[text.index("한계와 책임"):]
+        self.assertIn("OS 수준의 파일 접근 권한 격리는 없습니다", tail)
 
     def test_sample_job_is_valid(self):
         data = json.loads(SAMPLE_JOB.read_text(encoding="utf-8-sig"))

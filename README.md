@@ -6,6 +6,7 @@
 > **기본값은 안전한 `DRY-RUN`이지만, `-AcceptRisk`를 켜는 순간 명령은 당신의 계정 권한 그대로 실제로 실행됩니다.**
 > - **격리 환경(VM · Windows Sandbox · 일회용 폴더/PC)에서만 `-AcceptRisk`를 사용하세요.** 평소 쓰는 메인 PC·회사 PC·중요 자료가 있는 계정에서 실행하지 마세요.
 > - **`runner_guard.py`의 위험 명령 차단은 정규식 기반 "안전망"이지 샌드박스가 아닙니다.** 검사 목록에 없는 위험한 명령, 정상 명령으로 위장한 공격, 클론한 저장소 안의 악성 코드(예: `npm install`의 postinstall 스크립트, `make`, 테스트 코드)는 막지 못합니다.
+> - **이 도구는 실행되는 프로그램의 실제 파일 시스템 접근 권한을 OS 수준에서 강제로 제한하지 못합니다.** 격리 환경 확인(`Test-IsolatedEnvironment`·`-Isolated`)과 작업 폴더·명령 블록리스트 검사는 **프로그램 레벨의 사전 검사**일 뿐, 커널·컨테이너·VM 수준의 권한 격리가 아닙니다. **회사 PC·운영 환경 보호 수단으로 신뢰하지 마세요. 실제 격리는 별도 VM / Windows Sandbox / 컨테이너가 필수입니다.**
 > - **외부 저장소(Git)는 신뢰할 수 있는 곳만 클론하세요.** 클론 자체(`--depth 1`)는 다운로드일 뿐이지만, 뒤따르는 실행 작업이 그 코드를 돌릴 수 있습니다.
 > - **이 소프트웨어는 "있는 그대로(AS IS)" 제공되며, 사용으로 인한 데이터 손실 · 계정 잠김 · 보안 사고 · 제3자 피해 · 기타 모든 직간접 손해에 대해 제작자와 기여자는 어떠한 책임도 지지 않습니다(MIT License).**
 > - 실행 전에는 **항상 DRY-RUN 계획을 먼저 읽고**, 로그(`.runner-logs/`)와 결과를 직접 확인하세요.
@@ -16,6 +17,7 @@
 > The default mode is a safe **DRY-RUN**; turning on `-AcceptRisk` runs commands with **your full user privileges**.
 > Use `-AcceptRisk` **only inside an isolated environment** (a VM, Windows Sandbox, or a throwaway folder/machine) — never on your main PC or a work PC holding important data.
 > The dangerous-command blocklist in `runner_guard.py` is a **regex-based safety net, not a sandbox**: it cannot stop unknown dangerous commands, obfuscated attacks, or malicious code inside cloned repositories (postinstall scripts, Makefiles, test code, …).
+> **This tool does NOT enforce OS-level file system access permissions on the programs it runs.** The isolation check (`Test-IsolatedEnvironment`, `-Isolated`) and workspace/command blocklist checks are **program-level pre-checks**, not kernel/container/VM permission isolation. **Do not rely on it to protect a work PC or production environment. Real isolation requires a separate VM / Windows Sandbox / container.**
 > Clone only repositories you trust. **This software is provided "AS IS", without warranty of any kind; the authors accept no liability for data loss, account lockouts, security incidents or any other direct or indirect damages (MIT License).**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -147,7 +149,9 @@ pwsh ./ps_agent_runner.ps1 examples/jobs.sample.json -AcceptRisk -Isolated
 - 환경 변수 `PS_AGENT_RUNNER_ISOLATED=1`
 - **`-Isolated` 스위치** — "이건 VM, Windows Sandbox, 전용 폴더 또는 일회용 PC다"라고 직접 확인하는 옵션
 
-> 💡 **전용 폴더에서 안전하게 쓰는 법**: 빈 폴더 하나(예: `C:\sandbox\run`)를 만들고, 그 안에서만 `-AcceptRisk -Isolated`로 실행하세요. 작업 파일의 모든 `cwd`/`dest`는 작업 폴더 밖으로 나갈 수 없도록 검증됩니다.
+> ⚠️ **이 확인은 격리를 "강제"하지 않습니다.** `Test-IsolatedEnvironment`·`-Isolated`·작업 폴더 경로 검증·명령 블록리스트는 모두 **프로그램 레벨의 사전 검사**이며, 실행되는 프로그램의 실제 파일 시스템 접근 권한을 OS(커널·컨테이너·VM) 수준에서 제한하지 못합니다. **회사 PC·운영 환경 보호 수단으로 신뢰하지 마세요.** 실제 격리는 별도 **VM / Windows Sandbox / 컨테이너**가 필수입니다.
+
+> 💡 **전용 폴더에서 쓰는 법**: 빈 폴더 하나(예: `C:\sandbox\run`)를 만들고, 그 안에서만 `-AcceptRisk -Isolated`로 실행하세요. 작업 파일의 모든 `cwd`/`dest`는 작업 폴더 밖으로 나갈 수 없도록 검증됩니다. 단, 전용 폴더는 파일 정리를 위한 것이지 권한 격리가 아니므로, 실제 격리가 필요하면 VM / Windows Sandbox / 컨테이너 안에서 실행하세요.
 
 ---
 
@@ -293,6 +297,7 @@ python3 runner_guard.py version
 
 ## ⚠️ 한계와 책임 (정직한 안내)
 
+- **OS 수준의 파일 접근 권한 격리는 없습니다.** 이 도구는 실행되는 프로그램의 실제 파일 시스템 접근 권한을 커널·컨테이너·VM 수준에서 강제로 제한하지 못합니다. 격리 환경 확인(`Test-IsolatedEnvironment`·`-Isolated`)과 작업 폴더 경로 검증(`cwd`/`dest`)·명령 블록리스트는 모두 **프로그램 레벨의 사전 검사**일 뿐 OS 권한 격리가 아닙니다. **회사 PC·운영 환경 보호 수단으로 신뢰하지 마세요.** 실제 격리는 별도 **VM / Windows Sandbox / 컨테이너**가 필수입니다.
 - **정규식 기반 차단은 완벽하지 않습니다.** 난독화(문자열 조합, 변수에 담아 실행, 다른 스크립트/저장소 안 코드)로 우회하거나, 목록에 없는 위험 명령은 통과할 수 있습니다. 반대로 지나치게 보수적으로 정상 명령(예: `C:\Users\...\Temp` 아래 재귀 삭제)을 막을 수도 있습니다 — 그런 경우 작업 파일에서 명령을 직접 수정하세요.
 - **Python 3가 없는 환경에서는 축약 규칙(fallback)으로만 검사합니다.** 핵심 위험 패턴(포맷, 시스템 루트 재귀 삭제, 레지스트리/백신 변조, `iex`, 원격 파이프, 인코딩 명령, 자격 증명, 지속성, 시스템 제어 등)만 막고, `runner_guard.py`의 전체 규칙은 적용되지 않습니다.
 - **클론한 저장소 안의 코드는 검사하지 않습니다.** `clone` 작업은 다운로드만 하지만, 바로 뒤의 `exec` 작업이 그 저장소의 설치·빌드 스크립트를 실행하면 그 코드는 당신 권한으로 돌아갑니다. 신뢰하는 저장소만 클론하고, 격리 환경에서 실행하세요.
@@ -333,7 +338,7 @@ python3 -m unittest discover -s tests -v
 
 - **Exit codes**: 0 OK · 1 a job failed · 2 validation blocked / bad usage · 3 usage/config error · 4 not confirmed as an isolated environment.
 
-- **Limitations**: the regex blocklist is a safety net, not a sandbox. Obfuscated or unlisted commands can pass; code inside cloned repositories is not inspected; `-Isolated` is a self-declaration; git clones have no timeout. Use it only inside a VM / Windows Sandbox / disposable folder. **Provided "AS IS" without warranty; you are responsible for what you run.**
+- **Limitations**: the regex blocklist is a safety net, not a sandbox. Obfuscated or unlisted commands can pass; code inside cloned repositories is not inspected; `-Isolated` is a self-declaration; git clones have no timeout. **This tool does not enforce OS-level file system access permission restrictions on the programs it runs** — the isolation check and workspace/command checks are program-level pre-checks only, not kernel/container/VM isolation. Do not rely on it to protect a work PC or production environment; real isolation requires a separate VM / Windows Sandbox / container. Use it only inside a VM / Windows Sandbox / disposable folder. **Provided "AS IS" without warranty; you are responsible for what you run.**
 
 ---
 

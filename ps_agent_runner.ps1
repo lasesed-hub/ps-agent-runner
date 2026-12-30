@@ -19,6 +19,12 @@
   Run it inside a VM, Windows Sandbox (see sandbox/ai-runner.wsb) or a
   disposable folder. The guard is a safety net, NOT a sandbox.
 
+  IMPORTANT: This tool does NOT enforce OS-level file system access permissions
+  on the programs it runs. The isolation check and workspace/command blocklist
+  checks are program-level pre-checks only, not kernel/container/VM isolation.
+  Do not rely on it to protect a work PC or a production environment. Real
+  isolation requires a separate VM / Windows Sandbox / container.
+
 .PARAMETER JobFile
   Path to a jobs JSON file (see examples/jobs.sample.json).
 
@@ -101,7 +107,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$script:Version = '1.0.0'
+$script:Version = '1.0.1'
+$script:IsolationNotice = "⚠️ 이 도구는 실행 파일의 실제 파일 시스템 접근 권한을 OS 수준에서 강제로 제한하지 못합니다. 격리 확인·경로/명령 검사는 프로그램 레벨 사전 검사일 뿐이며, 회사 PC·운영 환경 보호 수단으로 신뢰하지 마세요. 실제 격리는 별도 VM / Windows Sandbox / 컨테이너가 필수입니다."
 $script:ExitOk = 0
 $script:ExitJobFailed = 1
 $script:ExitBlocked = 2
@@ -157,6 +164,10 @@ SAFETY
     (전용 폴더·일회용 PC 확인) 가 있어야 동작합니다.
   * 위험 명령(포맷, 시스템 루트 재귀 삭제, 레지스트리/백신 변조, iex, 원격
     파이프 실행, 인코딩 명령 등)은 -AcceptRisk 여부와 무관하게 항상 차단됩니다.
+  * 이 도구는 실행 파일의 실제 파일 시스템 접근 권한을 OS 수준에서 강제로 제한하지
+    못합니다. 프로그램 레벨 경로/블록리스트 검사일 뿐 OS 권한 격리가 아니므로 회사 PC·
+    운영 환경 보호 수단으로 신뢰하지 마세요. 실제 격리는 별도 VM / Windows Sandbox /
+    컨테이너가 필수입니다.
 
 EXIT CODES
   0 OK · 1 작업 실패 · 2 검증 차단 · 3 사용법/설정 오류 · 4 격리 환경 미확인
@@ -228,6 +239,8 @@ function Invoke-GuardCli {
 }
 
 function Test-IsolatedEnvironment {
+    # 참고: 이 함수는 "격리 환경으로 보이는가"를 감지만 할 뿐, 실행되는 프로그램의
+    # 파일 시스템 접근 권한을 OS 수준에서 강제로 제한하지 못한다(프로그램 레벨 사전 검사).
     $reasons = New-Object System.Collections.ArrayList
     if ($env:USERNAME -eq 'WDAGUtilityAccount' -or $env:USER -eq 'WDAGUtilityAccount') {
         [void]$reasons.Add('Windows Sandbox (WDAGUtilityAccount)')
@@ -863,6 +876,7 @@ function Write-Plan {
     Write-Info ""
     Write-Info "=== ps-agent-runner v$($script:Version) · 검증 리포트 ==="
     Write-Info "모드: $modeText  |  검사 엔진: $($s.guard)"
+    Write-WarnMsg $script:IsolationNotice
     Write-Info "작업 폴더: $($s.workspaceRoot)"
     Write-Info "작업 $($s.total)개 (exec $($s.exec) · clone $($s.clone) · 저장소 $($s.repos)개) | 차단 $($s.blocked) · 경고 $($s.warnings)"
     Write-Info ""
@@ -912,6 +926,7 @@ function Write-PlanJson {
         mode          = $s.mode
         ok            = $s.ok
         guard         = $s.guard
+        isolationNotice = $script:IsolationNotice
         workspaceRoot = $s.workspaceRoot
         summary       = $s
         jobs          = @()
@@ -1265,6 +1280,7 @@ function Invoke-Main {
     if (-not $Json) {
         Write-Info ""
         Write-Info ("격리 환경 확인: " + ($isoReasons -join ' / '))
+        Write-WarnMsg $script:IsolationNotice
         if (-not $DryRun) { Write-Info "⚠ 실행을 시작합니다. 위험 명령은 이미 차단되었지만 결과는 직접 확인하세요." }
     }
     return (Invoke-PlanExecution)

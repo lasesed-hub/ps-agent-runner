@@ -17,6 +17,16 @@ What it does
 
 Exit codes: 0 = clean / allowed, 2 = blocked or invalid usage.
 
+IMPORTANT limitation
+--------------------
+This validator (and ps_agent_runner.ps1's isolation check) only performs
+*program-level pre-checks* — command blocklist regexes, URL checks, workspace
+path checks and environment detection. It does NOT enforce OS-level file
+system access permissions (kernel / container / VM isolation) on the programs
+the runner executes. Do not rely on it to protect a work PC or production
+environment; real isolation requires a separate VM / Windows Sandbox /
+container.
+
 CLI
 ---
 ::
@@ -43,7 +53,22 @@ from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import urlparse
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
+
+#: 모든 출력에 붙는 정직 고지 (한국어 / English)
+ISOLATION_NOTICE = (
+    "⚠️ 이 도구는 실행되는 프로그램의 실제 파일 시스템 접근 권한을 OS 수준에서 강제로 "
+    "제한하지 못합니다. 격리 확인·경로/명령 블록리스트는 프로그램 레벨 사전 검사일 뿐이며, "
+    "회사 PC·운영 환경 보호 수단으로 신뢰하지 마세요. 실제 격리는 별도 VM / "
+    "Windows Sandbox / 컨테이너가 필수입니다."
+)
+ISOLATION_NOTICE_EN = (
+    "This tool does NOT enforce OS-level file system access permissions on the "
+    "programs it runs. Isolation/workspace/command checks are program-level "
+    "pre-checks, not kernel/container/VM isolation. Do not rely on it to protect "
+    "a work PC or production environment; real isolation requires a separate "
+    "VM / Windows Sandbox / container."
+)
 
 EXIT_OK = 0
 EXIT_BLOCKED = 2
@@ -731,6 +756,8 @@ def _report(base_dir: Path, ws_root: Optional[Path], plan_jobs: list[dict], bloc
         "blocked": blocked,
         "warnings": warnings,
         "summary": {**counts, "blocked": len(blocked), "warnings": len(warnings)},
+        "isolationNotice": ISOLATION_NOTICE,
+        "isolationNoticeEn": ISOLATION_NOTICE_EN,
     }
 
 
@@ -739,6 +766,7 @@ def format_plan(report: dict) -> str:
     s = report["summary"]
     lines = [
         f"=== ps-agent-runner guard v{VERSION} · 검증 리포트 ===",
+        ISOLATION_NOTICE,
         f"작업 폴더: {report['workspaceRoot']}",
         f"작업 {s['total']}개 (exec {s['exec']} · clone {s['clone']} · 저장소 {s['repos']}개)"
         f" | 차단 {s['blocked']} · 경고 {s['warnings']}",
@@ -820,7 +848,11 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    p = _Parser(prog="runner_guard.py", description="ps-agent-runner cross-platform validator")
+    p = _Parser(
+        prog="runner_guard.py",
+        description="ps-agent-runner cross-platform validator",
+        epilog=ISOLATION_NOTICE_EN,
+    )
     sub = p.add_subparsers(dest="cmd")
     for name in ("check",):
         sp = sub.add_parser(name)
@@ -869,6 +901,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             print(f"[{tag}] {cmd}")
             for f in v["findings"]:
                 print(f"  - ({f['severity']}) [{f['rule']}] {f['reason']}")
+            print(f"※ {ISOLATION_NOTICE}")
         return EXIT_BLOCKED if v["verdict"] == "block" else EXIT_OK
 
     if args.cmd == "check-file":
@@ -887,6 +920,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 for f in r["findings"]:
                     print(f"  - ({f['severity']}) [{f['rule']}] {f['reason']}")
             print(f"-- {res['count']}개 명령 · 차단 {res['blocked']} · 경고 {res['warnings']}")
+            print(f"※ {ISOLATION_NOTICE}")
         return EXIT_OK if res["ok"] else EXIT_BLOCKED
 
     if args.cmd == "check-batch":
@@ -914,6 +948,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 for f in r["findings"]:
                     print(f"  - ({f['severity']}) [{f['rule']}] {f['reason']}")
             print(f"-- {res['count']}개 명령 · 차단 {res['blocked']} · 경고 {res['warnings']}")
+            print(f"※ {ISOLATION_NOTICE}")
         return EXIT_OK if res["ok"] else EXIT_BLOCKED
 
     if args.cmd == "check-url":
@@ -924,6 +959,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             print(f"[OK] {args.url}")
         else:
             print(f"[BLOCK] {args.url}\n  - {reason}")
+        if not args.json:
+            print(f"※ {ISOLATION_NOTICE}")
         return EXIT_OK if ok else EXIT_BLOCKED
 
     if args.cmd == "validate-clone-list":
@@ -941,6 +978,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 else:
                     print(f"[BLOCK] {it['url']}\n  - {it['reason']}")
             print(f"-- {res['count']}개 URL · 잘못됨 {res['invalid']}")
+            print(f"※ {ISOLATION_NOTICE}")
         return EXIT_OK if res["ok"] else EXIT_BLOCKED
 
     if args.cmd == "validate":
